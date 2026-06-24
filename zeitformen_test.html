@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Zeitformen-Test – Latein L. 1–13</title>
+<style>
+  :root {
+    --rot: #8B1A1A;
+    --gold: #C9A44D;
+    --gold-hell: #F0D88A;
+    --pergament: #F7EDD8;
+    --stein: #3D3435;
+    --stein-hell: #6B5B55;
+    --weiss: #FDF8F0;
+    --dunkel: #2A1F1A;
+    --c-ok: #2E6B3E;
+    --c-ok-bg: #D4F0DC;
+    --c-err: #8B1A1A;
+    --c-err-bg: #F5D0D0;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Georgia', 'Times New Roman', serif;
+    background: var(--dunkel);
+    background-image:
+      radial-gradient(ellipse at 20% 20%, rgba(139,26,26,0.12) 0%, transparent 60%),
+      radial-gradient(ellipse at 80% 80%, rgba(201,164,77,0.08) 0%, transparent 60%);
+    min-height: 100vh;
+    color: var(--stein);
+  }
+
+  /* ── HEADER ─────────────────────────────────────────────── */
+  header {
+    background: linear-gradient(135deg, var(--rot), #5C0F0F, #3A0808);
+    padding: 32px 24px 24px;
+    text-align: center;
+    border-bottom: 4px solid var(--gold);
+    position: relative;
+    overflow: hidden;
+  }
+  header::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: repeating-linear-gradient(
+      90deg, transparent, transparent 40px,
+      rgba(255,255,255,0.025) 40px, rgba(255,255,255,0.025) 41px
+    );
+  }
+  header h1 { font-size: clamp(1.3rem, 4vw, 2rem); color: var(--weiss); margin-bottom: 4px; }
+  header h1 em { color: var(--gold-hell); font-style: normal; }
+  header .sub { color: rgba(240,216,138,0.75); font-size: 0.9rem; }
+
+  /* ── SCOREBOARD (oben, sticky) ────────────────────────── */
+  .scoreboard {
+    background: #1E1510;
+    border-bottom: 2px solid var(--gold);
+    padding: 14px 24px;
+    display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+    justify-content: space-between;
+    position: sticky; top: 0; z-index: 100;
+  }
+  .score-info { color: var(--gold); font-size: 0.88rem; display: flex; gap: 20px; flex-wrap: wrap; }
+  .score-big { font-size: 1.4rem; font-weight: bold; color: var(--gold-hell); }
+  .score-label { font-size: 0.72rem; color: rgba(201,164,77,0.6); text-transform: uppercase; letter-spacing: 0.08em; }
+  .score-bar-wrap { flex: 1; min-width: 120px; height: 8px; background: rgba(255,255,255,0.08); border-radius: 4px; overflow: hidden; }
+  .score-bar { height: 100%; background: linear-gradient(90deg, var(--gold), var(--gold-hell)); border-radius: 4px; width: 0%; transition: width 0.6s ease; }
+  .btn-auswerten {
+    background: var(--gold); color: var(--stein); font-size: 0.9rem; font-weight: bold;
+    border: none; border-radius: 20px; padding: 8px 22px; cursor: pointer;
+    font-family: inherit; transition: all 0.2s; white-space: nowrap;
+  }
+  .btn-auswerten:hover { background: var(--gold-hell); }
+  .btn-auswerten:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-reset {
+    background: transparent; color: rgba(201,164,77,0.6); font-size: 0.8rem;
+    border: 1px solid rgba(201,164,77,0.3); border-radius: 20px; padding: 6px 16px;
+    cursor: pointer; font-family: inherit; transition: all 0.2s; white-space: nowrap;
+  }
+  .btn-reset:hover { background: rgba(201,164,77,0.1); color: var(--gold); }
+
+  /* ── INFOBOX ─────────────────────────────────────────── */
+  .info-box {
+    max-width: 820px; margin: 28px auto 0; padding: 0 16px;
+    background: rgba(201,164,77,0.08); border: 1px solid rgba(201,164,77,0.25);
+    border-radius: 10px; padding: 14px 20px;
+  }
+  .info-box p { font-size: 0.86rem; color: rgba(240,216,138,0.8); line-height: 1.6; }
+  .info-box strong { color: var(--gold-hell); }
+
+  /* ── MAIN ────────────────────────────────────────────── */
+  main {
+    max-width: 820px; margin: 0 auto;
+    padding: 24px 16px 60px;
+    display: flex; flex-direction: column; gap: 16px;
+  }
+
+  /* ── AUFGABEN-KARTE ──────────────────────────────────── */
+  .aufgabe {
+    background: var(--pergament);
+    border-radius: 12px;
+    border: 1px solid rgba(201,164,77,0.3);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.25);
+    overflow: hidden;
+    transition: box-shadow 0.3s;
+  }
+  .aufgabe.richtig  { border-color: var(--c-ok); box-shadow: 0 0 0 2px rgba(46,107,62,0.4), 0 4px 16px rgba(0,0,0,0.2); }
+  .aufgabe.falsch   { border-color: var(--c-err); box-shadow: 0 0 0 2px rgba(139,26,26,0.4), 0 4px 16px rgba(0,0,0,0.2); }
+
+  .aufgabe-header {
+    display: flex; align-items: center; gap: 14px;
+    padding: 14px 20px 10px;
+    border-bottom: 1px solid rgba(201,164,77,0.2);
+  }
+  .aufg-nr {
+    width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0;
+    background: var(--rot); color: var(--weiss);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.78rem; font-weight: bold;
+  }
+  .aufg-form {
+    font-size: 1.6rem; font-weight: bold; color: var(--rot);
+    letter-spacing: 0.03em; font-style: italic;
+    flex: 1;
+  }
+  .aufg-hint {
+    font-size: 0.76rem; color: var(--stein-hell);
+    font-style: normal; margin-top: 2px; letter-spacing: 0;
+    font-weight: normal;
+  }
+  .aufg-status {
+    font-size: 1.3rem; flex-shrink: 0; opacity: 0; transition: opacity 0.3s;
+  }
+  .aufgabe.richtig .aufg-status { opacity: 1; }
+  .aufgabe.falsch  .aufg-status { opacity: 1; }
+
+  /* ── AUSWAHLBEREICHE ──────────────────────────────────── */
+  .aufgabe-body { padding: 14px 20px 16px; display: flex; flex-direction: column; gap: 12px; }
+  .wahlgruppe-label {
+    font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.12em;
+    color: var(--stein-hell); margin-bottom: 5px;
+  }
+  .btn-gruppe { display: flex; flex-wrap: wrap; gap: 6px; }
+
+  .wahl-btn {
+    padding: 6px 14px; border-radius: 20px; font-size: 0.82rem;
+    border: 1.5px solid rgba(61,52,53,0.25); background: var(--weiss);
+    color: var(--stein); cursor: pointer; font-family: inherit;
+    transition: all 0.15s; user-select: none;
+  }
+  .wahl-btn:hover:not(:disabled) { border-color: var(--gold); background: rgba(201,164,77,0.12); }
+  .wahl-btn.sel {
+    background: var(--stein); color: var(--weiss);
+    border-color: var(--stein);
+    font-weight: bold;
+  }
+  .wahl-btn:disabled { cursor: default; }
+
+  /* Nach Auswertung */
+  .wahl-btn.korrekt-gewaehlt {
+    background: var(--c-ok) !important; color: #fff !important; border-color: var(--c-ok) !important;
+  }
+  .wahl-btn.falsch-gewaehlt {
+    background: var(--c-err) !important; color: #fff !important; border-color: var(--c-err) !important;
+  }
+  .wahl-btn.loesung-zeigen {
+    background: rgba(46,107,62,0.15) !important; color: var(--c-ok) !important;
+    border-color: var(--c-ok) !important; font-weight: bold;
+  }
+
+  /* ── FEEDBACK-BOX ────────────────────────────────────── */
+  .feedback {
+    display: none;
+    margin-top: 4px; padding: 8px 12px; border-radius: 6px;
+    font-size: 0.82rem; line-height: 1.5;
+  }
+  .feedback.show { display: block; }
+  .aufgabe.richtig .feedback { background: var(--c-ok-bg); color: #1A4A28; border-left: 3px solid var(--c-ok); }
+  .aufgabe.falsch  .feedback { background: var(--c-err-bg); color: #5A0A0A; border-left: 3px solid var(--c-err); }
+
+  /* ── ERGEBNIS-PANEL ──────────────────────────────────── */
+  .ergebnis-panel {
+    display: none;
+    border-radius: 12px; overflow: hidden;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+  }
+  .ergebnis-panel.show { display: block; }
+
+  /* Vorzeige-Bereich (für Lehrer sichtbar) */
+  .vorzeige {
+    background: linear-gradient(135deg, #0E1E0E, #1A3A1A);
+    border: 3px solid rgba(46,107,62,0.7);
+    border-radius: 12px 12px 0 0;
+    padding: 36px 30px 32px;
+    text-align: center;
+    color: #9ADA9A;
+  }
+  .vorzeige-label {
+    font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.15em;
+    color: rgba(154,218,154,0.5); margin-bottom: 10px;
+  }
+  .vorzeige-name {
+    font-size: clamp(1.6rem, 5vw, 2.6rem);
+    font-weight: bold; color: var(--gold-hell);
+    margin-bottom: 14px; line-height: 1.2;
+  }
+  .vorzeige-note-wrap {
+    display: inline-flex; align-items: center; justify-content: center;
+    gap: 20px; flex-wrap: wrap;
+  }
+  .vorzeige-note {
+    font-size: clamp(4rem, 15vw, 7rem);
+    font-weight: bold; color: var(--gold-hell);
+    line-height: 1; text-shadow: 0 0 40px rgba(240,216,138,0.3);
+  }
+  .vorzeige-note-info {
+    text-align: left;
+  }
+  .vorzeige-punkte {
+    font-size: 1.8rem; font-weight: bold; color: var(--gold-hell);
+  }
+  .vorzeige-pct {
+    font-size: 1rem; color: rgba(154,218,154,0.7); margin-top: 4px;
+  }
+  .vorzeige-kommentar {
+    margin-top: 16px; font-size: 0.92rem;
+    color: rgba(154,218,154,0.8); font-style: italic;
+  }
+
+  /* Detail-Bereich */
+  .erg-detail {
+    background: linear-gradient(135deg, #1A2A1A, #0F1A0F);
+    border: 2px solid rgba(46,107,62,0.4);
+    border-top: none; border-radius: 0 0 0 0;
+    padding: 20px 24px; color: #9ADA9A;
+  }
+  .ergebnis-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .erg-item { background: rgba(255,255,255,0.05); border-radius: 8px; padding: 10px; text-align: center; }
+  .erg-item .val { font-size: 1.6rem; font-weight: bold; color: var(--gold-hell); }
+  .erg-item .lbl { font-size: 0.7rem; color: rgba(154,218,154,0.6); text-transform: uppercase; letter-spacing: 0.07em; margin-top: 2px; }
+
+  /* Fehler-Übersicht */
+  .fehler-liste {
+    background: #1A1010;
+    border: 2px solid rgba(139,26,26,0.4);
+    border-top: none; border-radius: 0 0 12px 12px;
+    padding: 20px 24px;
+  }
+  .fehler-titel {
+    font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.12em;
+    color: rgba(224,112,96,0.7); margin-bottom: 14px; font-weight: bold;
+  }
+  .fehler-item {
+    display: grid; grid-template-columns: auto 1fr 1fr;
+    gap: 8px 16px; align-items: start;
+    padding: 10px 0; border-bottom: 1px solid rgba(139,26,26,0.15);
+    font-size: 0.83rem;
+  }
+  .fehler-item:last-child { border-bottom: none; }
+  .fehler-form { font-style: italic; font-weight: bold; color: #E08080; font-size: 1rem; white-space: nowrap; }
+  .fehler-col-header { font-size: 0.65rem; color: rgba(224,112,96,0.5); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 2px; }
+  .fehler-richtig { color: #7ACC7A; }
+  .fehler-falsch  { color: #E07060; text-decoration: line-through; opacity: 0.7; }
+  .fehler-erkl { grid-column: 1 / -1; font-size: 0.78rem; color: rgba(240,216,138,0.65); margin-top: 4px; line-height: 1.5; }
+  .alle-richtig { text-align: center; padding: 20px; color: #7ACC7A; font-size: 1rem; }
+
+  @media (max-width: 500px) {
+    .fehler-item { grid-template-columns: 1fr 1fr; }
+    .fehler-form { grid-column: 1 / -1; }
+    .fehler-erkl { grid-column: 1 / -1; }
+  }
+
+  @media (max-width: 560px) {
+    .btn-gruppe { gap: 5px; }
+    .wahl-btn { font-size: 0.75rem; padding: 5px 10px; }
+    .aufg-form { font-size: 1.25rem; }
+    .ergebnis-grid { grid-template-columns: 1fr 1fr; }
+    .vorzeige-note { font-size: 4rem; }
+  }
+
+  /* ── STARTBILDSCHIRM ─────────────────────────────────── */
+  .start-overlay {
+    position: fixed; inset: 0; z-index: 999;
+    background: var(--dunkel);
+    background-image:
+      radial-gradient(ellipse at 30% 30%, rgba(139,26,26,0.2) 0%, transparent 60%),
+      radial-gradient(ellipse at 70% 70%, rgba(201,164,77,0.12) 0%, transparent 60%);
+    display: flex; align-items: center; justify-content: center;
+    padding: 24px;
+  }
+  .start-card {
+    background: var(--pergament);
+    border-radius: 16px;
+    border: 2px solid var(--gold);
+    box-shadow: 0 12px 48px rgba(0,0,0,0.5);
+    padding: 40px 36px;
+    max-width: 460px; width: 100%;
+    text-align: center;
+  }
+  .start-card .ornament { font-size: 2.2rem; margin-bottom: 12px; }
+  .start-card h2 { font-size: 1.4rem; color: var(--rot); margin-bottom: 4px; }
+  .start-card .start-sub { font-size: 0.85rem; color: var(--stein-hell); margin-bottom: 28px; line-height: 1.5; }
+  .start-card label { display: block; font-size: 0.75rem; text-transform: uppercase;
+    letter-spacing: 0.1em; color: var(--stein-hell); margin-bottom: 6px; text-align: left; }
+  .start-card input[type="text"] {
+    width: 100%; padding: 10px 14px; border-radius: 8px;
+    border: 1.5px solid rgba(61,52,53,0.3); background: var(--weiss);
+    font-family: inherit; font-size: 1rem; color: var(--stein);
+    outline: none; transition: border-color 0.2s;
+    margin-bottom: 8px;
+  }
+  .start-card input[type="text"]:focus { border-color: var(--gold); }
+  .start-card input[type="text"]::placeholder { color: rgba(107,91,85,0.45); }
+  .start-info {
+    font-size: 0.76rem; color: var(--stein-hell); margin-bottom: 22px;
+    text-align: left; line-height: 1.5;
+    background: rgba(201,164,77,0.1); border-radius: 6px; padding: 8px 12px;
+  }
+  .btn-starten {
+    width: 100%; padding: 12px; border-radius: 10px;
+    background: var(--rot); color: var(--weiss);
+    border: none; font-family: inherit; font-size: 1rem; font-weight: bold;
+    cursor: pointer; transition: all 0.2s; letter-spacing: 0.02em;
+  }
+  .btn-starten:hover { background: #A02020; }
+  .btn-starten:disabled { opacity: 0.35; cursor: not-allowed; }
+
+  /* Name im Scoreboard */
+  .score-name {
+    color: var(--gold-hell); font-size: 0.95rem; font-weight: bold;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 160px;
+  }
+  .score-name-label { font-size: 0.65rem; color: rgba(201,164,77,0.5); text-transform: uppercase; letter-spacing: 0.08em; }
+</style>
+</head>
+<body>
+
+<!-- STARTBILDSCHIRM -->
+<div class="start-overlay" id="startOverlay">
+  <div class="start-card">
+    <div class="ornament">🏛️</div>
+    <h2>Zeitformen-Test</h2>
+    <p class="start-sub">Latein L. 1–13 · Alle fünf Zeitformen<br>20 zufällige Aufgaben · Zeitform + Person bestimmen</p>
+    <label for="inp-name">Dein Name</label>
+    <input type="text" id="inp-name" placeholder="Vorname Nachname" maxlength="40" autocomplete="off">
+    <div class="start-info">
+      📋 Du erhältst 20 lateinische Verbformen. Bestimme jeweils die <strong>Zeitform</strong> und die <strong>Person / Numerus</strong>. Am Ende siehst du dein Ergebnis mit Erklärungen.
+    </div>
+    <button class="btn-starten" id="btnStarten" disabled>▶ Test starten</button>
+  </div>
+</div>
+
+<header>
+  <h1>⚔️ Zeitformen-Test – <em>Latein L. 1–13</em></h1>
+  <div class="sub">Bestimme Zeitform und Person · Verben aus dem Baukastensystem</div>
+</header>
+
+<div class="scoreboard">
+  <div class="score-info">
+    <div>
+      <div class="score-name-label">Name</div>
+      <div class="score-name" id="sc-name">–</div>
+    </div>
+    <div>
+      <div class="score-label">Punkte</div>
+      <div class="score-big" id="sc-punkte">–</div>
+    </div>
+    <div>
+      <div class="score-label">Richtig</div>
+      <div class="score-big" id="sc-richtig">–</div>
+    </div>
+    <div>
+      <div class="score-label">Note</div>
+      <div class="score-big" id="sc-note">–</div>
+    </div>
+  </div>
+  <div class="score-bar-wrap"><div class="score-bar" id="scoreBar"></div></div>
+  <button class="btn-auswerten" id="btnAuswerten">✓ Auswerten</button>
+  <button class="btn-reset" id="btnReset">↺ Neu starten</button>
+</div>
+
+<div class="info-box" style="margin:20px auto 0; max-width:820px;">
+  <p>
+    <strong>Aufgabe:</strong> Bestimme für jede Form die <strong>Zeitform</strong> und die <strong>Person / Numerus</strong>.
+    Klicke jeweils einen Button aus beiden Gruppen – dann auf <strong>„Auswerten"</strong>.
+    Jede vollständig richtige Aufgabe (Zeitform <em>und</em> Person korrekt) gibt einen Punkt.
+  </p>
+</div>
+
+<main id="main"></main>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+//  AUFGABEN-DATEN
+// ═══════════════════════════════════════════════════════════
+// ── Gesamter Aufgaben-Pool (wird bei jedem Test zufällig auf 20 reduziert) ───
+var AUFGABEN_POOL = [
+
+  // ── a-Konjugation ────────────────────────────────────────────────────────
+  { form:'amō',         inf:'amare (lieben)',     zeit:'Präsens',         pers:'1. Sg.',
+    erkl:'<em>am-</em> + <em>-ō</em> (Personalendung 1. Sg. Präsens) → <strong>Präsens, 1. Sg.</strong>' },
+  { form:'amābat',      inf:'amare (lieben)',     zeit:'Imperfekt',       pers:'3. Sg.',
+    erkl:'<em>amā-</em> + <em>-bā-</em> (Tempuszeichen Imperfekt) + <em>-t</em> (3. Sg.) → <strong>Imperfekt, 3. Sg.</strong>' },
+  { form:'amāvistī',    inf:'amare (lieben)',     zeit:'Perfekt',         pers:'2. Sg.',
+    erkl:'<em>amāv-</em> (Perfektstamm) + <em>-istī</em> (Perfektendung 2. Sg.) → <strong>Perfekt, 2. Sg.</strong>' },
+  { form:'amāverant',   inf:'amare (lieben)',     zeit:'Plusquamperfekt', pers:'3. Pl.',
+    erkl:'<em>amāv-</em> + <em>-era-</em> (Tempuszeichen PqPf) + <em>-nt</em> (3. Pl.) → <strong>Plusquamperfekt, 3. Pl.</strong>' },
+  { form:'laudās',      inf:'laudare (loben)',    zeit:'Präsens',         pers:'2. Sg.',
+    erkl:'<em>laudā-</em> (Präsensstamm) + <em>-s</em> (Personalendung 2. Sg.) → <strong>Präsens, 2. Sg.</strong>' },
+  { form:'laudāvī',     inf:'laudare (loben)',    zeit:'Perfekt',         pers:'1. Sg.',
+    erkl:'<em>laudāv-</em> (Perfektstamm) + <em>-ī</em> (Perfektendung 1. Sg.) → <strong>Perfekt, 1. Sg.</strong>' },
+  { form:'laudābunt',   inf:'laudare (loben)',    zeit:'Futur I',         pers:'3. Pl.',
+    erkl:'<em>laudā-</em> + <em>-bu-</em> (Tempuszeichen Futur I) + <em>-nt</em> (3. Pl.) → <strong>Futur I, 3. Pl.</strong>' },
+  { form:'laudāveram',  inf:'laudare (loben)',    zeit:'Plusquamperfekt', pers:'1. Sg.',
+    erkl:'<em>laudāv-</em> + <em>-era-</em> (Tempuszeichen PqPf) + <em>-m</em> (1. Sg.) → <strong>Plusquamperfekt, 1. Sg.</strong>' },
+  { form:'portābunt',   inf:'portare (tragen)',   zeit:'Futur I',         pers:'3. Pl.',
+    erkl:'<em>portā-</em> + <em>-bu-</em> (Tempuszeichen Futur I) + <em>-nt</em> (3. Pl.) → <strong>Futur I, 3. Pl.</strong>' },
+  { form:'portābat',    inf:'portare (tragen)',   zeit:'Imperfekt',       pers:'3. Sg.',
+    erkl:'<em>portā-</em> + <em>-bā-</em> (Tempuszeichen Imperfekt) + <em>-t</em> (3. Sg.) → <strong>Imperfekt, 3. Sg.</strong>' },
+  { form:'portāvimus',  inf:'portare (tragen)',   zeit:'Perfekt',         pers:'1. Pl.',
+    erkl:'<em>portāv-</em> (Perfektstamm) + <em>-imus</em> (Perfektendung 1. Pl.) → <strong>Perfekt, 1. Pl.</strong>' },
+  { form:'portābāmus',  inf:'portare (tragen)',   zeit:'Imperfekt',       pers:'1. Pl.',
+    erkl:'<em>portā-</em> + <em>-bā-</em> (Tempuszeichen Imperfekt) + <em>-mus</em> (1. Pl.) → <strong>Imperfekt, 1. Pl.</strong>' },
+  { form:'rogās',       inf:'rogare (fragen)',    zeit:'Präsens',         pers:'2. Sg.',
+    erkl:'<em>rogā-</em> (Präsensstamm) + <em>-s</em> (Personalendung 2. Sg.) → <strong>Präsens, 2. Sg.</strong>' },
+  { form:'rogābō',      inf:'rogare (fragen)',    zeit:'Futur I',         pers:'1. Sg.',
+    erkl:'<em>rogā-</em> + <em>-b-</em> + <em>-ō</em> (Futur I 1. Sg.) → <strong>Futur I, 1. Sg.</strong>' },
+  { form:'rogābātis',   inf:'rogare (fragen)',    zeit:'Imperfekt',       pers:'2. Pl.',
+    erkl:'<em>rogā-</em> + <em>-bā-</em> (Tempuszeichen Imperfekt) + <em>-tis</em> (2. Pl.) → <strong>Imperfekt, 2. Pl.</strong>' },
+  { form:'rogāvistis',  inf:'rogare (fragen)',    zeit:'Perfekt',         pers:'2. Pl.',
+    erkl:'<em>rogāv-</em> + <em>-istis</em> (Perfektendung 2. Pl.) → <strong>Perfekt, 2. Pl.</strong>' },
+  { form:'vocant',      inf:'vocare (rufen)',     zeit:'Präsens',         pers:'3. Pl.',
+    erkl:'<em>vocā-</em> (Präsensstamm) + <em>-nt</em> (3. Pl.) → <strong>Präsens, 3. Pl.</strong>' },
+  { form:'vocāverat',   inf:'vocare (rufen)',     zeit:'Plusquamperfekt', pers:'3. Sg.',
+    erkl:'<em>vocāv-</em> + <em>-era-</em> (Tempuszeichen PqPf) + <em>-t</em> (3. Sg.) → <strong>Plusquamperfekt, 3. Sg.</strong>' },
+  { form:'vocābitis',   inf:'vocare (rufen)',     zeit:'Futur I',         pers:'2. Pl.',
+    erkl:'<em>vocā-</em> + <em>-bi-</em> (Tempuszeichen Futur I) + <em>-tis</em> (2. Pl.) → <strong>Futur I, 2. Pl.</strong>' },
+  { form:'vocāvimus',   inf:'vocare (rufen)',     zeit:'Perfekt',         pers:'1. Pl.',
+    erkl:'<em>vocāv-</em> + <em>-imus</em> (Perfektendung 1. Pl.) → <strong>Perfekt, 1. Pl.</strong>' },
+  { form:'narrābimus',  inf:'narrare (erzählen)', zeit:'Futur I',         pers:'1. Pl.',
+    erkl:'<em>narrā-</em> + <em>-bi-</em> (Tempuszeichen Futur I) + <em>-mus</em> (1. Pl.) → <strong>Futur I, 1. Pl.</strong>' },
+  { form:'narrābam',    inf:'narrare (erzählen)', zeit:'Imperfekt',       pers:'1. Sg.',
+    erkl:'<em>narrā-</em> + <em>-bā-</em> (Tempuszeichen Imperfekt) + <em>-m</em> (1. Sg.) → <strong>Imperfekt, 1. Sg.</strong>' },
+  { form:'narrāvistī',  inf:'narrare (erzählen)', zeit:'Perfekt',         pers:'2. Sg.',
+    erkl:'<em>narrāv-</em> + <em>-istī</em> (Perfektendung 2. Sg.) → <strong>Perfekt, 2. Sg.</strong>' },
+  { form:'narrāverant', inf:'narrare (erzählen)', zeit:'Plusquamperfekt', pers:'3. Pl.',
+    erkl:'<em>narrāv-</em> + <em>-era-</em> (Tempuszeichen PqPf) + <em>-nt</em> (3. Pl.) → <strong>Plusquamperfekt, 3. Pl.</strong>' },
+
+  // ── e-Konjugation ────────────────────────────────────────────────────────
+  { form:'moneō',       inf:'monere (mahnen)',    zeit:'Präsens',         pers:'1. Sg.',
+    erkl:'<em>mon-</em> + <em>-eō</em> (Personalendung 1. Sg.) → <strong>Präsens, 1. Sg.</strong>' },
+  { form:'monet',       inf:'monere (mahnen)',    zeit:'Präsens',         pers:'3. Sg.',
+    erkl:'<em>monē-</em> (Präsensstamm) + <em>-t</em> (3. Sg.) → <strong>Präsens, 3. Sg.</strong>' },
+  { form:'monuistī',    inf:'monere (mahnen)',    zeit:'Perfekt',         pers:'2. Sg.',
+    erkl:'<em>monu-</em> (Perfektstamm) + <em>-istī</em> (Perfektendung 2. Sg.) → <strong>Perfekt, 2. Sg.</strong>' },
+  { form:'monuerat',    inf:'monere (mahnen)',    zeit:'Plusquamperfekt', pers:'3. Sg.',
+    erkl:'<em>monu-</em> + <em>-era-</em> (Tempuszeichen PqPf) + <em>-t</em> (3. Sg.) → <strong>Plusquamperfekt, 3. Sg.</strong>' },
+  { form:'monēbunt',    inf:'monere (mahnen)',    zeit:'Futur I',         pers:'3. Pl.',
+    erkl:'<em>monē-</em> + <em>-bu-</em> (Tempuszeichen Futur I) + <em>-nt</em> (3. Pl.) → <strong>Futur I, 3. Pl.</strong>' },
+  { form:'monēbās',     inf:'monere (mahnen)',    zeit:'Imperfekt',       pers:'2. Sg.',
+    erkl:'<em>monē-</em> + <em>-bā-</em> (Tempuszeichen Imperfekt) + <em>-s</em> (2. Sg.) → <strong>Imperfekt, 2. Sg.</strong>' },
+  { form:'habēs',       inf:'habere (haben)',     zeit:'Präsens',         pers:'2. Sg.',
+    erkl:'<em>habē-</em> (Präsensstamm) + <em>-s</em> (Personalendung 2. Sg.) → <strong>Präsens, 2. Sg.</strong>' },
+  { form:'habēmus',     inf:'habere (haben)',     zeit:'Präsens',         pers:'1. Pl.',
+    erkl:'<em>habē-</em> (Präsensstamm) + <em>-mus</em> (Personalendung 1. Pl.) → <strong>Präsens, 1. Pl.</strong>' },
+  { form:'habueram',    inf:'habere (haben)',     zeit:'Plusquamperfekt', pers:'1. Sg.',
+    erkl:'<em>habu-</em> (Perfektstamm) + <em>-era-</em> (Tempuszeichen PqPf) + <em>-m</em> (1. Sg.) → <strong>Plusquamperfekt, 1. Sg.</strong>' },
+  { form:'habuistī',    inf:'habere (haben)',     zeit:'Perfekt',         pers:'2. Sg.',
+    erkl:'<em>habu-</em> (Perfektstamm) + <em>-istī</em> (Perfektendung 2. Sg.) → <strong>Perfekt, 2. Sg.</strong>' },
+  { form:'habēbant',    inf:'habere (haben)',     zeit:'Imperfekt',       pers:'3. Pl.',
+    erkl:'<em>habē-</em> + <em>-bā-</em> (Tempuszeichen Imperfekt) + <em>-nt</em> (3. Pl.) → <strong>Imperfekt, 3. Pl.</strong>' },
+  { form:'habēbit',     inf:'habere (haben)',     zeit:'Futur I',         pers:'3. Sg.',
+    erkl:'<em>habē-</em> + <em>-bi-</em> (Tempuszeichen Futur I) + <em>-t</em> (3. Sg.) → <strong>Futur I, 3. Sg.</strong>' },
+  { form:'videō',       inf:'videre (sehen)',     zeit:'Präsens',         pers:'1. Sg.',
+    erkl:'<em>vid-</em> + <em>-eō</em> (Personalendung 1. Sg.) → <strong>Präsens, 1. Sg.</strong>' },
+  { form:'vīderat',     inf:'videre (sehen)',     zeit:'Plusquamperfekt', pers:'3. Sg.',
+    erkl:'<em>vīd-</em> (Perfektstamm) + <em>-era-</em> (Tempuszeichen PqPf) + <em>-t</em> → <strong>Plusquamperfekt, 3. Sg.</strong>' },
+  { form:'vīdimus',     inf:'videre (sehen)',     zeit:'Perfekt',         pers:'1. Pl.',
+    erkl:'<em>vīd-</em> (Perfektstamm) + <em>-imus</em> (Perfektendung 1. Pl.) → <strong>Perfekt, 1. Pl.</strong>' },
+  { form:'vidēbant',    inf:'videre (sehen)',     zeit:'Imperfekt',       pers:'3. Pl.',
+    erkl:'<em>vidē-</em> + <em>-bā-</em> (Tempuszeichen Imperfekt) + <em>-nt</em> (3. Pl.) → <strong>Imperfekt, 3. Pl.</strong>' },
+  { form:'vidēbis',     inf:'videre (sehen)',     zeit:'Futur I',         pers:'2. Sg.',
+    erkl:'<em>vidē-</em> + <em>-bi-</em> (Tempuszeichen Futur I) + <em>-s</em> (2. Sg.) → <strong>Futur I, 2. Sg.</strong>' },
+  { form:'timēbātis',   inf:'timere (fürchten)',  zeit:'Imperfekt',       pers:'2. Pl.',
+    erkl:'<em>timē-</em> + <em>-bā-</em> (Tempuszeichen Imperfekt) + <em>-tis</em> (2. Pl.) → <strong>Imperfekt, 2. Pl.</strong>' },
+  { form:'timuerat',    inf:'timere (fürchten)',  zeit:'Plusquamperfekt', pers:'3. Sg.',
+    erkl:'<em>timu-</em> + <em>-era-</em> (Tempuszeichen PqPf) + <em>-t</em> (3. Sg.) → <strong>Plusquamperfekt, 3. Sg.</strong>' },
+  { form:'timēbō',      inf:'timere (fürchten)',  zeit:'Futur I',         pers:'1. Sg.',
+    erkl:'<em>timē-</em> + <em>-b-</em> + <em>-ō</em> (Futur I 1. Sg.) → <strong>Futur I, 1. Sg.</strong>' },
+  { form:'timuistis',   inf:'timere (fürchten)',  zeit:'Perfekt',         pers:'2. Pl.',
+    erkl:'<em>timu-</em> (Perfektstamm) + <em>-istis</em> (Perfektendung 2. Pl.) → <strong>Perfekt, 2. Pl.</strong>' },
+  { form:'timeō',       inf:'timere (fürchten)',  zeit:'Präsens',         pers:'1. Sg.',
+    erkl:'<em>tim-</em> + <em>-eō</em> (Personalendung 1. Sg.) → <strong>Präsens, 1. Sg.</strong>' },
+
+  // ── i-Konjugation ────────────────────────────────────────────────────────
+  { form:'audiunt',     inf:'audire (hören)',     zeit:'Präsens',         pers:'3. Pl.',
+    erkl:'<em>audī-</em> (Präsensstamm) + <em>-u-</em> (Bindevok.) + <em>-nt</em> (3. Pl.) → <strong>Präsens, 3. Pl.</strong>' },
+  { form:'audīvērunt',  inf:'audire (hören)',     zeit:'Perfekt',         pers:'3. Pl.',
+    erkl:'<em>audīv-</em> (Perfektstamm) + <em>-ērunt</em> (Perfektendung 3. Pl.) → <strong>Perfekt, 3. Pl.</strong>' },
+  { form:'audīvistis',  inf:'audire (hören)',     zeit:'Perfekt',         pers:'2. Pl.',
+    erkl:'<em>audīv-</em> + <em>-istis</em> (Perfektendung 2. Pl.) → <strong>Perfekt, 2. Pl.</strong>' },
+  { form:'audīēbat',    inf:'audire (hören)',     zeit:'Imperfekt',       pers:'3. Sg.',
+    erkl:'<em>audī-</em> + <em>-ēbā-</em> (Tempuszeichen Imperfekt, 4. Konj.) + <em>-t</em> (3. Sg.) → <strong>Imperfekt, 3. Sg.</strong>' },
+  { form:'audiet',      inf:'audire (hören)',     zeit:'Futur I',         pers:'3. Sg.',
+    erkl:'<em>audī-</em> + <em>-e-</em> (Futurzeichen 4. Konj.) + <em>-t</em> (3. Sg.) → <strong>Futur I, 3. Sg.</strong>' },
+  { form:'audīvī',      inf:'audire (hören)',     zeit:'Perfekt',         pers:'1. Sg.',
+    erkl:'<em>audīv-</em> (Perfektstamm) + <em>-ī</em> (Perfektendung 1. Sg.) → <strong>Perfekt, 1. Sg.</strong>' },
+  { form:'veniēs',      inf:'venire (kommen)',    zeit:'Futur I',         pers:'2. Sg.',
+    erkl:'<em>venī-</em> + <em>-ēs</em> (Futur I 4. Konj., 2. Sg.) → <strong>Futur I, 2. Sg.</strong>' },
+  { form:'vēnerat',     inf:'venire (kommen)',    zeit:'Plusquamperfekt', pers:'3. Sg.',
+    erkl:'<em>vēn-</em> (Perfektstamm) + <em>-era-</em> (Tempuszeichen PqPf) + <em>-t</em> (3. Sg.) → <strong>Plusquamperfekt, 3. Sg.</strong>' },
+  { form:'veniēbāmus',  inf:'venire (kommen)',    zeit:'Imperfekt',       pers:'1. Pl.',
+    erkl:'<em>venī-</em> + <em>-ēbā-</em> (Tempuszeichen Imperfekt, 4. Konj.) + <em>-mus</em> (1. Pl.) → <strong>Imperfekt, 1. Pl.</strong>' },
+  { form:'vēnērunt',    inf:'venire (kommen)',    zeit:'Perfekt',         pers:'3. Pl.',
+    erkl:'<em>vēn-</em> (Perfektstamm) + <em>-ērunt</em> (Perfektendung 3. Pl.) → <strong>Perfekt, 3. Pl.</strong>' },
+
+  // ── dare ─────────────────────────────────────────────────────────────────
+  { form:'dat',         inf:'dare (geben)',        zeit:'Präsens',         pers:'3. Sg.',
+    erkl:'<em>da-</em> (Präsensstamm) + <em>-t</em> (Personalendung 3. Sg.) → <strong>Präsens, 3. Sg.</strong>' },
+  { form:'dederat',     inf:'dare (geben)',        zeit:'Plusquamperfekt', pers:'3. Sg.',
+    erkl:'<em>ded-</em> (Perfektstamm von dare) + <em>-era-</em> + <em>-t</em> → <strong>Plusquamperfekt, 3. Sg.</strong>' },
+  { form:'dabant',      inf:'dare (geben)',        zeit:'Imperfekt',       pers:'3. Pl.',
+    erkl:'<em>da-</em> + <em>-bā-</em> (Tempuszeichen Imperfekt) + <em>-nt</em> (3. Pl.) → <strong>Imperfekt, 3. Pl.</strong>' },
+  { form:'dedī',        inf:'dare (geben)',        zeit:'Perfekt',         pers:'1. Sg.',
+    erkl:'<em>ded-</em> (Perfektstamm) + <em>-ī</em> (Perfektendung 1. Sg.) → <strong>Perfekt, 1. Sg.</strong>' },
+  { form:'dabimus',     inf:'dare (geben)',        zeit:'Futur I',         pers:'1. Pl.',
+    erkl:'<em>da-</em> + <em>-bi-</em> (Tempuszeichen Futur I) + <em>-mus</em> (1. Pl.) → <strong>Futur I, 1. Pl.</strong>' },
+  { form:'dederant',    inf:'dare (geben)',        zeit:'Plusquamperfekt', pers:'3. Pl.',
+    erkl:'<em>ded-</em> + <em>-era-</em> (Tempuszeichen PqPf) + <em>-nt</em> (3. Pl.) → <strong>Plusquamperfekt, 3. Pl.</strong>' },
+];
+
+// ── Fisher-Yates-Shuffle ──────────────────────────────────────────────────
+function shuffle(arr) {
+  for (var i = arr.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
+  }
+  return arr;
+}
+
+var AUFGABEN = [];
+
+var ZEITFORMEN = ['Präsens','Imperfekt','Futur I','Perfekt','Plusquamperfekt'];
+var PERSONEN   = ['1. Sg.','2. Sg.','3. Sg.','1. Pl.','2. Pl.','3. Pl.'];
+
+// State
+var antworten = {};
+var ausgewertet = false;
+var schuelerName = '';
+
+// ─── RENDER ───────────────────────────────────────────────
+function render() {
+  // 20 zufällige Aufgaben aus dem Pool ziehen
+  AUFGABEN = shuffle(AUFGABEN_POOL.slice()).slice(0, 20);
+
+  var main = document.getElementById('main');
+  main.innerHTML = '';
+  antworten = {};
+  ausgewertet = false;
+  updateScore(null);
+
+  AUFGABEN.forEach(function(a, i) {
+    antworten[i] = { zeit: null, pers: null };
+
+    var card = document.createElement('div');
+    card.className = 'aufgabe';
+    card.id = 'aufg-' + i;
+
+    card.innerHTML =
+      '<div class="aufgabe-header">' +
+        '<div class="aufg-nr">' + (i + 1) + '</div>' +
+        '<div style="flex:1">' +
+          '<div class="aufg-form">' + a.form + '</div>' +
+          '<div class="aufg-hint">von: ' + a.inf + '</div>' +
+        '</div>' +
+        '<div class="aufg-status" id="status-' + i + '"></div>' +
+      '</div>' +
+      '<div class="aufgabe-body">' +
+        '<div>' +
+          '<div class="wahlgruppe-label">① Zeitform</div>' +
+          '<div class="btn-gruppe" id="zeit-' + i + '"></div>' +
+        '</div>' +
+        '<div>' +
+          '<div class="wahlgruppe-label">② Person / Numerus</div>' +
+          '<div class="btn-gruppe" id="pers-' + i + '"></div>' +
+        '</div>' +
+        '<div class="feedback" id="fb-' + i + '"></div>' +
+      '</div>';
+
+    main.appendChild(card);
+
+    // Zeitform-Buttons
+    var zeitGr = document.getElementById('zeit-' + i);
+    ZEITFORMEN.forEach(function(z) {
+      var btn = document.createElement('button');
+      btn.className = 'wahl-btn';
+      btn.textContent = z;
+      btn.addEventListener('click', function() { waehle(i, 'zeit', z, this); });
+      zeitGr.appendChild(btn);
+    });
+
+    // Personen-Buttons
+    var persGr = document.getElementById('pers-' + i);
+    PERSONEN.forEach(function(p) {
+      var btn = document.createElement('button');
+      btn.className = 'wahl-btn';
+      btn.textContent = p;
+      btn.addEventListener('click', function() { waehle(i, 'pers', p, this); });
+      persGr.appendChild(btn);
+    });
+  });
+
+  // Ergebnis-Panel
+  var panel = document.createElement('div');
+  panel.className = 'ergebnis-panel';
+  panel.id = 'ergebnis';
+  main.appendChild(panel);
+}
+
+function waehle(i, typ, wert, btn) {
+  if (ausgewertet) return;
+  antworten[i][typ] = wert;
+
+  // Buttons der Gruppe deselektieren, dann btn selektieren
+  var grpId = typ === 'zeit' ? 'zeit-' + i : 'pers-' + i;
+  var btns = document.getElementById(grpId).querySelectorAll('.wahl-btn');
+  btns.forEach(function(b) { b.classList.remove('sel'); });
+  btn.classList.add('sel');
+}
+
+// ─── AUSWERTEN ────────────────────────────────────────────
+function auswerten() {
+  if (ausgewertet) return;
+
+  var richtig = 0, falsch = 0;
+  var zeitRichtig = 0, persRichtig = 0;
+
+  AUFGABEN.forEach(function(a, i) {
+    var ant = antworten[i];
+    var zOk = ant.zeit === a.zeit;
+    var pOk = ant.pers === a.pers;
+    var ganzRichtig = zOk && pOk;
+
+    if (ganzRichtig) richtig++;
+    else falsch++;
+    if (zOk) zeitRichtig++;
+    if (pOk) persRichtig++;
+
+    // Karte markieren
+    var card = document.getElementById('aufg-' + i);
+    card.classList.add(ganzRichtig ? 'richtig' : 'falsch');
+
+    // Status-Icon
+    document.getElementById('status-' + i).textContent = ganzRichtig ? '✓' : '✗';
+
+    // Buttons sperren + färben
+    ['zeit-' + i, 'pers-' + i].forEach(function(grpId, gi) {
+      var korrektWert = gi === 0 ? a.zeit : a.pers;
+      var gewWert     = gi === 0 ? ant.zeit : ant.pers;
+      var btns = document.getElementById(grpId).querySelectorAll('.wahl-btn');
+      btns.forEach(function(b) {
+        b.disabled = true;
+        b.classList.remove('sel');
+        var val = b.textContent;
+        if (val === korrektWert && val === gewWert) {
+          b.classList.add('korrekt-gewaehlt');
+        } else if (val === gewWert && val !== korrektWert) {
+          b.classList.add('falsch-gewaehlt');
+        } else if (val === korrektWert) {
+          b.classList.add('loesung-zeigen');
+        }
+      });
+    });
+
+    // Feedback
+    var fb = document.getElementById('fb-' + i);
+    fb.classList.add('show');
+    if (ganzRichtig) {
+      fb.innerHTML = '✓ Richtig! ' + a.erkl;
+    } else {
+      var hint = '';
+      if (!zOk) hint += 'Zeitform: <strong>' + a.zeit + '</strong>' + (ant.zeit ? ' (du: ' + ant.zeit + ')' : ' (nicht gewählt)') + '. ';
+      if (!pOk) hint += 'Person: <strong>' + a.pers + '</strong>' + (ant.pers ? ' (du: ' + ant.pers + ')' : ' (nicht gewählt)') + '. ';
+      fb.innerHTML = '✗ ' + hint + '<br>' + a.erkl;
+    }
+  });
+
+  ausgewertet = true;
+  updateScore({ richtig: richtig, gesamt: AUFGABEN.length, zeitR: zeitRichtig, persR: persRichtig });
+  document.getElementById('btnAuswerten').disabled = true;
+
+  zeigErgebnis(richtig, AUFGABEN.length, zeitRichtig, persRichtig);
+  document.getElementById('ergebnis').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function note(pct) {
+  if (pct >= 90) return '1';  // ≥ 18/20
+  if (pct >= 80) return '2';  // ≥ 16/20
+  if (pct >= 70) return '3';  // ≥ 14/20
+  if (pct >= 65) return '4';  // ≥ 13/20
+  if (pct >= 30) return '5';
+  return '6';
+}
+
+function zeigErgebnis(richtig, gesamt, zeitR, persR) {
+  var pct = Math.round(richtig / gesamt * 100);
+  var n = note(pct);
+  var panel = document.getElementById('ergebnis');
+  panel.classList.add('show');
+
+  var kommentar = pct >= 92 ? 'Hervorragend – du kennst alle Zeitformen perfekt!' :
+                  pct >= 81 ? 'Sehr gut – nur kleine Unsicherheiten.' :
+                  pct >= 67 ? 'Gut – die meisten Formen sitzen. Wiederhole die Ausreißer.' :
+                  pct >= 50 ? 'Noch nicht sicher – übe besonders die Tempuszeichen.' :
+                  'Wiederhole die Zeitformen-Bildung noch einmal gründlich.';
+
+  // ── Vorzeige-Bereich ───────────────────────────────────
+  var vorzeige =
+    '<div class="vorzeige">' +
+      '<div class="vorzeige-label">Ergebnis</div>' +
+      '<div class="vorzeige-name">' + escHtml(schuelerName) + '</div>' +
+      '<div class="vorzeige-note-wrap">' +
+        '<div class="vorzeige-note">Note ' + n + '</div>' +
+        '<div class="vorzeige-note-info">' +
+          '<div class="vorzeige-punkte">' + richtig + ' / ' + gesamt + '</div>' +
+          '<div class="vorzeige-pct">' + pct + ' %</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="vorzeige-kommentar">' + kommentar + '</div>' +
+    '</div>';
+
+  // ── Detail-Grid ────────────────────────────────────────
+  var detail =
+    '<div class="erg-detail">' +
+      '<div class="ergebnis-grid">' +
+        '<div class="erg-item"><div class="val">' + zeitR + ' / ' + gesamt + '</div><div class="lbl">Zeitform korrekt</div></div>' +
+        '<div class="erg-item"><div class="val">' + persR + ' / ' + gesamt + '</div><div class="lbl">Person korrekt</div></div>' +
+        '<div class="erg-item"><div class="val">' + richtig + ' / ' + gesamt + '</div><div class="lbl">Beides korrekt</div></div>' +
+      '</div>' +
+    '</div>';
+
+  // ── Fehler-Übersicht ───────────────────────────────────
+  var fehlerItems = '';
+  var falschCount = 0;
+  AUFGABEN.forEach(function(a, i) {
+    var ant = antworten[i];
+    var zOk = ant.zeit === a.zeit;
+    var pOk = ant.pers === a.pers;
+    if (zOk && pOk) return;
+    falschCount++;
+    var zeitZeile =
+      '<div>' +
+        '<div class="fehler-col-header">Zeitform</div>' +
+        (zOk
+          ? '<span class="fehler-richtig">✓ ' + a.zeit + '</span>'
+          : '<span class="fehler-falsch">' + (ant.zeit || '–') + '</span>' +
+            ' → <span class="fehler-richtig">' + a.zeit + '</span>') +
+      '</div>';
+    var persZeile =
+      '<div>' +
+        '<div class="fehler-col-header">Person</div>' +
+        (pOk
+          ? '<span class="fehler-richtig">✓ ' + a.pers + '</span>'
+          : '<span class="fehler-falsch">' + (ant.pers || '–') + '</span>' +
+            ' → <span class="fehler-richtig">' + a.pers + '</span>') +
+      '</div>';
+    fehlerItems +=
+      '<div class="fehler-item">' +
+        '<div class="fehler-form">' + a.form + '</div>' +
+        zeitZeile + persZeile +
+        '<div class="fehler-erkl">' + a.erkl + '</div>' +
+      '</div>';
+  });
+
+  var fehlerBlock =
+    '<div class="fehler-liste">' +
+      (falschCount === 0
+        ? '<div class="alle-richtig">🏆 Keine Fehler – perfekt!</div>'
+        : '<div class="fehler-titel">Deine ' + falschCount + ' Fehler</div>' + fehlerItems) +
+    '</div>';
+
+  panel.innerHTML = vorzeige + detail + fehlerBlock;
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function updateScore(data) {
+  var sp = document.getElementById('sc-punkte');
+  var sr = document.getElementById('sc-richtig');
+  var sn = document.getElementById('sc-note');
+  var sname = document.getElementById('sc-name');
+  var bar = document.getElementById('scoreBar');
+  if (sname) sname.textContent = schuelerName || '–';
+  if (!data) {
+    sp.textContent = '–'; sr.textContent = '–'; sn.textContent = '–'; bar.style.width = '0%';
+    return;
+  }
+  var pct = Math.round(data.richtig / data.gesamt * 100);
+  sp.textContent = data.richtig + ' / ' + data.gesamt;
+  sr.textContent = pct + '%';
+  sn.textContent = note(pct);
+  bar.style.width = pct + '%';
+}
+
+// ─── INIT ─────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', function() {
+  var inp = document.getElementById('inp-name');
+  var btnS = document.getElementById('btnStarten');
+  var overlay = document.getElementById('startOverlay');
+
+  // Start-Button nur aktiv wenn Name eingegeben
+  inp.addEventListener('input', function() {
+    btnS.disabled = inp.value.trim().length < 2;
+  });
+  inp.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter' && inp.value.trim().length >= 2) startTest();
+  });
+  btnS.addEventListener('click', startTest);
+
+  function startTest() {
+    schuelerName = inp.value.trim();
+    overlay.style.display = 'none';
+    render();
+    document.getElementById('sc-name').textContent = schuelerName;
+  }
+
+  document.getElementById('btnAuswerten').addEventListener('click', auswerten);
+  document.getElementById('btnReset').addEventListener('click', function() {
+    // Zurück zum Startbildschirm
+    inp.value = '';
+    btnS.disabled = true;
+    overlay.style.display = 'flex';
+    render();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+});
+</script>
+</body>
+</html>
